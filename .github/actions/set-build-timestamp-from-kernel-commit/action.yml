@@ -24,7 +24,14 @@ runs:
         else
           OS_PATCH_LEVEL_YM="$OS_PATCH_LEVEL_INPUT"
         fi
-        FIXED_BUILD_DATE="${OS_PATCH_LEVEL_YM}-05 04:20:00 UTC"
+        # Exact datetime override (repo variable), e.g. "2024-12-11 21:50:47".
+        # Used when the kernel must report a build timestamp identical to stock.
+        FIXED_DT="${{ vars.FIXED_BUILD_DATETIME }}"
+        if [ -n "$FIXED_DT" ]; then
+          FIXED_BUILD_DATE="${FIXED_DT} UTC"
+        else
+          FIXED_BUILD_DATE="${OS_PATCH_LEVEL_YM}-05 04:20:00 UTC"
+        fi
         SOURCE_DATE_EPOCH=$(date -u -d "$FIXED_BUILD_DATE" +%s)
         echo "SOURCE_DATE_EPOCH=$SOURCE_DATE_EPOCH" >> $GITHUB_ENV
         KBUILD_TS=$(date -u -d @${SOURCE_DATE_EPOCH} '+%a %b %d %H:%M:%S UTC %Y')
