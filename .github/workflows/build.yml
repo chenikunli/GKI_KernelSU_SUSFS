@@ -82,6 +82,13 @@ on:
         type: string
         default: ""
 
+env:
+  # Repo-level variables (Settings -> Secrets and variables -> Actions -> Variables).
+  # Empty/unset keeps upstream behaviour. Set them to force a stock-identical
+  # UTS_RELEASE / build timestamp on device-matched builds.
+  EXACT_LOCALVERSION: ${{ vars.EXACT_LOCALVERSION }}
+  FIXED_BUILD_DATETIME: ${{ vars.FIXED_BUILD_DATETIME }}
+
 jobs:
   build-gki:
     name: "${{ inputs.kernel_version }}.${{ inputs.sublevel }}-${{ inputs.android_version }}-${{ inputs.os_patch_level }} (${{ inputs.variant }})"

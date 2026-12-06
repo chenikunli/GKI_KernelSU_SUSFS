@@ -26,7 +26,7 @@ runs:
         fi
         # Exact datetime override (repo variable), e.g. "2024-12-11 21:50:47".
         # Used when the kernel must report a build timestamp identical to stock.
-        FIXED_DT="${{ vars.FIXED_BUILD_DATETIME }}"
+        FIXED_DT="${FIXED_BUILD_DATETIME:-}"
         if [ -n "$FIXED_DT" ]; then
           FIXED_BUILD_DATE="${FIXED_DT} UTC"
         else

@@ -40,7 +40,7 @@ runs:
 
         EXACT="${{ inputs.exact_localversion }}"
         if [ -z "$EXACT" ]; then
-          EXACT="${{ vars.EXACT_LOCALVERSION }}"
+          EXACT="${EXACT_LOCALVERSION:-}"
         fi
 
         # Locate the kernel source root that owns scripts/setlocalversion.
