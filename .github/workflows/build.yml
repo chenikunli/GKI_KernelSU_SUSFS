@@ -248,6 +248,18 @@ jobs:
           python3 "${{ github.workspace }}/.github/scripts/append_fragment.py" \
             "${{ github.workspace }}/.github/fragments/disable-susfs-for-sukisu-ultra-without-susfs-feature.fragment" \
             --dest wild_defconfig.fragment --label disable-susfs-for-sukisu-ultra-without-susfs-feature
+      - name: Enable KPM (SukiSU-Ultra)
+        # Upstream has no KPM input, and SukiSU's own Kconfig defaults CONFIG_KPM to n.
+        # KernelPatch-Module needs KSU + 64BIT only, both satisfied here; it also
+        # selects KALLSYMS/KALLSYMS_ALL, which the Misc baseline already sets.
+        if: inputs.root_flavor == 'sukisu-ultra'
+        shell: bash
+        working-directory: ${{ github.workspace }}/kernel/common
+        run: |
+          python3 "${{ github.workspace }}/.github/scripts/append_fragment.py" \
+            "${{ github.workspace }}/.github/fragments/kpm.fragment" \
+            --dest wild_defconfig.fragment --label enable-kpm
+
       - name: Single manager for BakaSU (multi-manager off)
         if: inputs.root_flavor == 'bakasu'
         shell: bash
