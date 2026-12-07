@@ -88,6 +88,7 @@ env:
   # UTS_RELEASE / build timestamp on device-matched builds.
   EXACT_LOCALVERSION: ${{ vars.EXACT_LOCALVERSION }}
   FIXED_BUILD_DATETIME: ${{ vars.FIXED_BUILD_DATETIME }}
+  BUILD_NTSYNC_KO: ${{ vars.BUILD_NTSYNC_KO }}
 
 jobs:
   build-gki:
@@ -366,6 +367,18 @@ jobs:
           kernel_version: ${{ inputs.kernel_version }}
           sublevel: ${{ steps.extract.outputs.sublevel }}
 
+      - name: Make NTSync loadable (=m) for standalone .ko
+        # The action above appends CONFIG_NTSYNC=y. append_fragment replaces an
+        # existing symbol, so this flips it to =m and the module is built as a
+        # real .ko instead of being linked into Image.
+        if: contains(inputs.feature_set, 'NTSync') && env.BUILD_NTSYNC_KO == 'true'
+        shell: bash
+        working-directory: ${{ github.workspace }}/kernel/common
+        run: |
+          python3 "${{ github.workspace }}/.github/scripts/append_fragment.py" \
+            "${{ github.workspace }}/.github/fragments/ntsync-as-module.fragment" \
+            --dest wild_defconfig.fragment --label ntsync-as-module
+
       - name: Apply Ptrace Patch
         if: contains(inputs.feature_set, 'Ptrace')
         uses: ./.github/actions/ptrace
@@ -502,6 +515,37 @@ jobs:
           feature_set: ${{ inputs.feature_set }}
           nomount_commit: ${{ inputs.nomount_commit }}
           susfs_commit: ${{ inputs.susfs_commit }}
+
+      - name: Build ntsync.ko (standalone)
+        if: contains(inputs.feature_set, 'NTSync') && env.BUILD_NTSYNC_KO == 'true'
+        shell: bash
+        working-directory: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          SRC="${{ github.workspace }}/kernel/common"
+          OUT=/home/runner/out
+          test -f "$SRC/drivers/misc/ntsync.c" || { echo "::error::ntsync.c missing"; exit 1; }
+          ls -l "$OUT/Module.symvers" || true
+          mkdir -p ko-out
+          cat > ko-out/Makefile <<'MK'
+          obj-m += ntsync.o
+          MK
+          cp "$SRC/drivers/misc/ntsync.c" ko-out/
+          make -C "$SRC" O="$OUT" ARCH=arm64 LLVM=1 M="$PWD/ko-out" modules
+          find ko-out -name '*.ko' -ls
+          mkdir -p "${{ github.workspace }}/ko-dist"
+          cp ko-out/ntsync.ko "${{ github.workspace }}/ko-dist/"
+          # Report what the module expects, so a vermagic/CRC mismatch is visible
+          # before anyone reboots into it.
+          strings "${{ github.workspace }}/ko-dist/ntsync.ko" | grep -m1 -E '^5\.10\.' || true
+
+      - name: Upload ntsync.ko
+        if: contains(inputs.feature_set, 'NTSync') && env.BUILD_NTSYNC_KO == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.extract.outputs.file_name }}-ntsync-ko
+          path: ${{ github.workspace }}/ko-dist/ntsync.ko
+          if-no-files-found: error
 
       - name: Upload Artifacts
         id: kernel-artifact
